@@ -20,7 +20,7 @@ body {
 .hero {
   background: var(--brown);
   color: white;
-  text-align: center;
+  text-align: center; 
   padding: 3rem 1rem 2.5rem;
 }
 .hero h1 { margin: .25rem 0; font-size: clamp(2rem, 5vw, 3rem); }

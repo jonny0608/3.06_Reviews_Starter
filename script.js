@@ -3,7 +3,7 @@
 // We build this together. Type each step as we go.
 // =============================================================
 
-const API = "https://script.google.com/macros/s/AKfycbxuCyXCqiu4QgfJcvhEEd7hZUC3Fzw5Npvk_8kmA0TQ5P62lFiKRy-3OylAOM0yeuM/exec";
+const API = "https://script.google.com/macros/s/AKfycbxSMqsch7oTTw2fd1NzXtbFRVHJ4zUMO2dWBJpPDbdtAIC09znLe1NBIyU6PhWPyA/exec";
 
 const form = document.getElementById("review-form");
 const submitButton = document.getElementById("submit-button");
@@ -85,13 +85,37 @@ reviews.forEach(function (review){
 reviewsBox.innerHTML = html
 }
 
-
+async function startReviews(){
+  reviewsBox.innerHTML = "Loading Reviews..."
+  try{
+    const reviews = await loadReviews();
+    showReviews(reviews);
+  }catch(error){
+    console.log(error);
+    reviewsBox.innerHTML = "<p> Sorry, we can't load your data, please try again soon. </p>"
+  }
+  }
 
 // ---------------------------------------------------------------
 // STEP 3: POST one new review
 //   async function sendReview(review)
 // ---------------------------------------------------------------
+async function sendReview(review){
+  const response = await fetch(API, {
+    method: "POST", 
+    body: JSON.stringify(review)
+    
+  });
+  if(!response.ok){
+    throw new Error("HTTP " + response.status)
+  }
 
+  const reply = await response.json();
+  
+  if(reply.result !== "success"){
+    throw new Error(reply.message || "The sheet didn't save the review")
+  }
+}
 
 
 // ---------------------------------------------------------------
@@ -99,10 +123,44 @@ reviewsBox.innerHTML = html
 //   async function postReview(event)
 // ---------------------------------------------------------------
 
+async function postReview(event){
+  event.preventDefault() //stops the form from reloading the page
+
+  //this is the packagr we aer sending to the server
+  const review = {
+    name: document.getElementById('name').value.trim(),
+    rating: document.getElementById('rating').value,
+    comment: document.getElementById('comment').value.trim(),
+  }
+  //if the review form is blank 
+  if(review.name === "" || review.comment === ""){
+  showMessage("Add you name and a review first.", "ERROR");
+  return
+  }
+  if (review.rating === 0){
+    showMessage("Please add a rating", "ERROR");
+    return
+  }
+
+  submitButton.disabled = true;
+  showMessage("Posting your review...", "");
+
+
+  try{
+    await sendReview(review);
+    showMessage("Thanks, " + review.name + "! your review is posted. ", "success");
+    form.reset();
+    await startReviews() //GET AGAIN SO THE NEW REVIEW SHOWS UP 
+  }catch (error){
+    console.error(error);
+    showMessage("Somthing went wrong. your review did not post", "error")
+  }
+  submitButton.disabled = false 
+}
 
 
 // ---------------------------------------------------------------
 // Start it up (uncomment as we finish each step)
 // ---------------------------------------------------------------
-// startReviews();
-// form.addEventListener("submit", postReview);
+ startReviews();
+ form.addEventListener("submit", postReview);
